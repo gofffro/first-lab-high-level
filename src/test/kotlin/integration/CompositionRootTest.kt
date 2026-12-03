@@ -1,26 +1,32 @@
 package tests.integration
 
-import adapter.out.jdbc.ConnectionProvider
+import application.port.`in`.CheckAccessUseCase
 import domain.model.AccessCheckResult
 import domain.model.AccessRequest
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
-import tests.support.TestDatabase
-import tests.support.withAccessUseCase
+import org.springframework.context.ConfigurableApplicationContext
+import tests.support.JpaTestDatabase
 import java.nio.file.Path
 
 // Small integration contract: verifies wiring and actual default data separately from unit tests.
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class CompositionRootTest {
-    @TempDir
-    lateinit var directory: Path
-    private lateinit var connections: ConnectionProvider
+    private lateinit var context: ConfigurableApplicationContext
 
-    @BeforeEach
-    fun initializeFileDatabaseFromSql() {
-        connections = TestDatabase.create(directory.resolve("access"))
+    @BeforeAll
+    fun startSpringContext(@TempDir directory: Path) {
+        context = JpaTestDatabase(directory.resolve("access")).start()
+    }
+
+    @AfterAll
+    fun closeSpringContext() {
+        if (::context.isInitialized) context.close()
     }
 
     @ParameterizedTest
@@ -42,8 +48,7 @@ class CompositionRootTest {
     fun shouldWireRealAdaptersAndPreserveDefaultDataContract(
         login: String, password: String, action: String, resource: String, volume: String, expected: AccessCheckResult
     ) {
-        withAccessUseCase(connections) {
-            assertEquals(expected, it.execute(AccessRequest(login, password, action, resource, volume)))
-        }
+        val useCase = context.getBean(CheckAccessUseCase::class.java)
+        assertEquals(expected, useCase.execute(AccessRequest(login, password, action, resource, volume)))
     }
 }
