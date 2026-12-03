@@ -42,8 +42,6 @@ jobs:
           name: checked-${{ github.sha }}
           path: |
             out/release/app.jar
-            out/release/init.sql
-            out/release/fill.sql
             out/release/commit.txt
             out/release/SHA256SUMS
           if-no-files-found: error

@@ -8,10 +8,5 @@ if [ ! -f "$app_jar" ]; then
     exit 1
 fi
 db_path="$(absolute_native_path "${APP_DB_PATH:-$root_dir/data/access}")"
-# The path denotes a file name without .mv.db. H2 creates the directory as needed.
-db_url="jdbc:h2:file:$db_path;TRACE_LEVEL_FILE=0"
-for sql_file in init.sql fill.sql; do
-    run_h2 RunScript \
-        -url "$db_url" -user sa -password '' \
-        -script "$(native_path "$root_dir/scripts/$sql_file")"
-done
+export APP_DB_PATH="$db_path"
+exec java -jar "$(native_path "$app_jar")" --init-db

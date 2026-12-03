@@ -13,7 +13,6 @@ export APP_DB_PATH="$(native_path "$test_dir/access")"
 export APP_LOG_FILE="$(native_path "$test_dir/access.log")"
 export APP_JAR="$root_dir/app.jar"
 app_jar="$APP_JAR"
-bash "$root_dir/scripts/init-db.sh"
 
 passed=0
 total=0
@@ -65,19 +64,19 @@ bash "$root_dir/scripts/init-db.sh"
 run_case "success after repeated initialization" 0 --login bob --password secret --action read --resource A.A8B.C.f_d --volume 10
 
 initialized_db="$APP_DB_PATH"
-export APP_DB_PATH="$(native_path "$test_dir/missing")"
-run_case "missing database" 9 --login alice --password qwerty --action read --resource A --volume 1
+export APP_DB_PATH="$(native_path "$test_dir/help-only")"
 run_case "help without database" 1 --help
+test ! -e "$test_dir/help-only.mv.db"
 
 # Break only a disposable test database. The user's data/access DB is never touched.
 export APP_DB_PATH="$initialized_db"
 run_h2 Shell \
     -url "jdbc:h2:file:$APP_DB_PATH;IFEXISTS=TRUE" -user sa -password '' \
-    -sql 'ALTER TABLE resources RENAME COLUMN maximum_volume TO broken_volume' >"$test_dir/setup.log"
-run_case "SQL query error" 10 --login alice --password qwerty --action read --resource A --volume 1
+    -sql 'ALTER TABLE access_resources RENAME COLUMN maximum_volume TO broken_volume' >"$test_dir/setup.log"
+run_case "schema validation failure" 11 --login alice --password qwerty --action read --resource A --volume 1
 
 grep -q 'CLI completed with exit code 0' "$test_dir/access.log"
-grep -q 'Database query failed' "$test_dir/access.log"
+grep -q 'Schema-validation: missing column' "$test_dir/access.log"
 echo 'OK: application logs are written to file'
 echo "$passed/$total"
 [ "$passed" -eq "$total" ]

@@ -23,10 +23,10 @@ fi
 docker tag first-lab-high-level:checked "$image"
 docker push "$image"
 if [ -z "$release_draft" ]; then
-    notes="$(printf 'Commit: `%s`\n\nDocker image: `%s`\n\nhttps://hub.docker.com/r/%s/first-lab-high-level/tags?name=sha-%s\n\nThe executable JAR includes Spring Boot, Kotlin and H2. See the README for database initialization.\n' \
+    notes="$(printf 'Commit: `%s`\n\nDocker image: `%s`\n\nhttps://hub.docker.com/r/%s/first-lab-high-level/tags?name=sha-%s\n\nThe executable JAR includes Spring Boot, H2 and Flyway migrations. The first launch initializes the database automatically.\n' \
         "$commit" "$image" "$namespace" "$commit")"
     gh release create "$tag" --repo "$repo" --target "$commit" --draft \
         --title "$tag" --notes "$notes"
 fi
-gh release upload "$tag" app.jar init.sql fill.sql commit.txt SHA256SUMS --repo "$repo" --clobber
+gh release upload "$tag" app.jar commit.txt SHA256SUMS --repo "$repo" --clobber
 gh release edit "$tag" --repo "$repo" --draft=false

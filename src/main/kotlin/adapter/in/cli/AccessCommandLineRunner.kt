@@ -13,7 +13,8 @@ class AccessCommandLineRunner @Autowired constructor(private val cli: CliApplica
     private var code = 0
 
     override fun run(vararg args: String) {
-        code = cli.run(args)
+        // Flyway has already completed when Spring calls the runner.
+        code = if (args.contentEquals(arrayOf("--init-db"))) CliResultPresenter.SUCCESS else cli.run(args)
         logger.info("CLI completed with exit code {}", code)
     }
 

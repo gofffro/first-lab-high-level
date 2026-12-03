@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, lab7-spring-maven]
     types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
